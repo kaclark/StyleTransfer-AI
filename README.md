@@ -6,6 +6,22 @@ Output sizes range from 256 to 2048 pixels on the longest edge, with 1024 select
 
 ## Run
 
+### Docker Compose
+
+```sh
+docker compose up --build -d
+```
+
+Open http://localhost:7272. Compose enables multiuser mode and keeps downloaded models and SQLite databases in named `models` and `data` volumes. The first start downloads the neural models; follow progress with `docker compose logs -f app`. The browser still downloads Pyodide and TensorFlow.js on first use.
+
+The port is bound to localhost by default. To serve other devices, change the port mapping in `compose.yml` to `7272:8000`. For an HTTPS reverse proxy, also add `--secure-cookies` to the Dockerfile command or override the service command in Compose. Stop the app with `docker compose down`; this preserves both volumes.
+
+### Install as an app
+
+Style Studio can be installed from your browser's app/install menu on localhost or an HTTPS host. Its interface works offline after the first successful visit. Neural generation can also work offline after a successful online generation has cached the browser runtimes and model files, subject to available browser storage. The public gallery, accounts, and image library still require the server. Uploaded images and generated results are never stored in the service worker cache.
+
+### Local Python
+
 ```sh
 uv run serve.py
 ```

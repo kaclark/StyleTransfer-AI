@@ -1,0 +1,13 @@
+.git
+.agents
+.aws
+.codex
+.venv
+__pycache__
+.pytest_cache
+test-results
+tests
+models
+data
+*.pyc
+*.sqlite3*

@@ -22,6 +22,8 @@ MAX_BODY = 29 * 1024 * 1024
 PUBLIC_FILES = {
     'index.html', 'styles.css', 'app.js', 'theme.js', 'community.js',
     'model-loader.js', 'tiled-render.js', 'python-worker.js', 'image_pipeline.py',
+    'pwa.js', 'service-worker.js', 'manifest.webmanifest',
+    'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 }
 HASH_SLOTS = threading.BoundedSemaphore(2)
 
