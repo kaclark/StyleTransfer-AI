@@ -3,3 +3,9 @@ __pycache__/
 .venv/
 .DS_Store
 models/
+data/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+test-results/
+.pytest_cache/

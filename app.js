@@ -14,6 +14,7 @@ let originalURL;
 const pending = new Map();
 
 function showScreen(screen, focus = true) {
+  document.dispatchEvent(new CustomEvent('studio:show'));
   const showingResult = screen === 'result' && Boolean(resultURL);
   $('input-screen').hidden = showingResult;
   $('result-screen').hidden = !showingResult;
@@ -47,9 +48,11 @@ function updateControls() {
   $('result-step').disabled = busy || !resultURL;
   document.body.classList.toggle('busy', busy);
   $('canvas-area').setAttribute('aria-busy', String(busy));
+  document.dispatchEvent(new CustomEvent('studio:busy', { detail: busy }));
 }
 
 function clearResult() {
+  document.dispatchEvent(new CustomEvent('studio:clear'));
   if (resultURL) URL.revokeObjectURL(resultURL);
   if (originalURL) URL.revokeObjectURL(originalURL);
   resultURL = originalURL = null;
@@ -65,7 +68,7 @@ function clearResult() {
   updateControls();
 }
 
-async function setSource(kind, file) {
+export async function setSource(kind, file) {
   if (busy || !file) return;
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose a JPG, PNG, or WebP image.');
   if (file.size > 20 * 1024 * 1024 || file.size === 0) throw new Error('Choose a nonempty image smaller than 20 MB.');
@@ -78,6 +81,7 @@ async function setSource(kind, file) {
     if (busy) { URL.revokeObjectURL(url); return; }
     if (sources[kind]) URL.revokeObjectURL(sources[kind].url);
     sources[kind] = { file, url };
+    document.dispatchEvent(new CustomEvent('studio:source', { detail: { kind, file, url } }));
     const preview = $(`${kind}-preview`);
     preview.src = url;
     preview.hidden = false;
@@ -261,6 +265,7 @@ $('generate').addEventListener('click', async () => {
     const png = await callPython('export', { pixels, strength: Number($('strength').value) / 100 }, [pixels.buffer]);
     originalURL = await originalPreview(sources.base.file, prepared.width, prepared.height);
     resultURL = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
+    document.dispatchEvent(new CustomEvent('studio:result', { detail: { blob: new Blob([png], { type: 'image/png' }), width: prepared.width, height: prepared.height } }));
     $('result').src = resultURL;
     $('result').hidden = false;
     $('empty-result').hidden = true;
