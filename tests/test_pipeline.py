@@ -57,9 +57,14 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(output.getpixel((0, 0)), expected)
 
     def test_bad_inputs_and_nonfinite_output(self):
-        for data in [b"", b"not an image", encoded(Image.new("RGB", (2, 2)), "GIF")]:
+        for data in [b"", b"not an image"]:
             with self.assertRaises((ValueError, OSError)):
                 prepare_image(data)
+        # The browser normalizes uploads to PNG, but Pillow can also decode
+        # another format when an older client sends one directly.
+        for format in ("GIF", "BMP"):
+            _, width, height = prepare_image(encoded(Image.new("RGB", (2, 2)), format))
+            self.assertEqual((width, height), (2, 2))
         base, w, h = prepare_image(encoded(Image.new("RGB", (8, 8))))
         with self.assertRaises(ValueError):
             export_image(np.full_like(base, np.nan), base, w, h, 1)

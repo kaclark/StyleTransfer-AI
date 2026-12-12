@@ -18,8 +18,6 @@ def prepare_image(data, max_dimension=384, pad=True, upscale=False):
     if max_dimension not in (256, 384, 512, 1024, 2048):
         raise ValueError("Unsupported output size.")
     with Image.open(BytesIO(bytes(data))) as source:
-        if source.format not in ("JPEG", "PNG", "WEBP"):
-            raise ValueError("Please choose a JPG, PNG, or WebP image.")
         if source.width * source.height > Image.MAX_IMAGE_PIXELS:
             raise ValueError("Image is too large to decode. Use an image under 25 megapixels.")
         oriented = ImageOps.exif_transpose(source).convert("RGBA")

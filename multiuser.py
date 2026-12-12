@@ -133,6 +133,9 @@ def public_user(row):
 
 class SiteHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
+        route = unquote(urlsplit(self.path).path).lstrip('/') or 'index.html'
+        if route in PUBLIC_FILES:
+            self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'same-origin')
         self.send_header('X-Frame-Options', 'DENY')
@@ -147,6 +150,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
         if (relative not in PUBLIC_FILES and not model) or not path.is_relative_to(root) or not path.is_file():
             self.send_error(404, 'Not found')
             return None
+        if relative in PUBLIC_FILES and 'If-Modified-Since' in self.headers:
+            del self.headers['If-Modified-Since']
         return super().send_head()
 
     def list_directory(self, path):

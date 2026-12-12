@@ -80,7 +80,7 @@ export async function setSource(kind, file) {
     if (image.naturalWidth * image.naturalHeight > 25_000_000) throw new Error('Use an image under 25 megapixels.');
     if (busy) { URL.revokeObjectURL(url); return; }
     if (sources[kind]) URL.revokeObjectURL(sources[kind].url);
-    sources[kind] = { file, url };
+    sources[kind] = { file, url, image };
     document.dispatchEvent(new CustomEvent('studio:source', { detail: { kind, file, url } }));
     const preview = $(`${kind}-preview`);
     preview.src = url;
@@ -207,19 +207,29 @@ async function initializeModels() {
   }
 }
 
-async function originalPreview(file, width, height) {
+async function originalPreview(image, width, height) {
   // Browser decoding honors EXIF orientation, matching the Python preparation.
-  const bitmap = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = width; canvas.height = height;
-    const context = canvas.getContext('2d');
-    context.fillStyle = 'white'; context.fillRect(0, 0, width, height);
-    context.drawImage(bitmap, 0, 0, width, height);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('Could not create original preview.');
-    return URL.createObjectURL(blob);
-  } finally { bitmap.close(); }
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const context = canvas.getContext('2d');
+  context.fillStyle = 'white'; context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('Could not create original preview.');
+  return URL.createObjectURL(blob);
+}
+
+async function imageForPython(image, maxDimension) {
+  // Reuse the successfully decoded source image and re-encode it so
+  // Pyodide's Pillow sees the same pixels even when its format plugins differ.
+  const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('Could not prepare this image. Try another file.');
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
 $('generate').addEventListener('click', async () => {
@@ -231,14 +241,19 @@ $('generate').addEventListener('click', async () => {
   const start = performance.now();
   const tensors = [];
   try {
+    status('Preparing your images…', 5);
+    const outputSize = Number($('size').value);
+    const [baseBytes, styleBytes] = await Promise.all([
+      imageForPython(sources.base.image, outputSize),
+      imageForPython(sources.style.image, 256),
+    ]);
     status('Loading Python and neural models. The first run can take a minute…', 8);
     const [, network] = await Promise.all([initPython(), loadModels()]);
     const { tf, style, transform } = network;
     status('Python: preparing your images…', 30);
-    const [baseBuffer, styleBuffer] = await Promise.all([sources.base.file.arrayBuffer(), sources.style.file.arrayBuffer()]);
     const prepared = await callPython('prepare', {
-      base: new Uint8Array(baseBuffer), style: new Uint8Array(styleBuffer), size: Number($('size').value),
-    }, [baseBuffer, styleBuffer]);
+      base: baseBytes, style: styleBytes, size: outputSize,
+    }, [baseBytes.buffer, styleBytes.buffer]);
     status('Learning the colors and textures of your style…', 50);
     await tf.nextFrame();
     const reference = tf.tensor(prepared.style, prepared.styleShape);
@@ -263,7 +278,7 @@ $('generate').addEventListener('click', async () => {
     prepared.base = prepared.style = null;
     status('Python: blending your image and exporting PNG…', 92);
     const png = await callPython('export', { pixels, strength: Number($('strength').value) / 100 }, [pixels.buffer]);
-    originalURL = await originalPreview(sources.base.file, prepared.width, prepared.height);
+    originalURL = await originalPreview(sources.base.image, prepared.width, prepared.height);
     resultURL = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
     document.dispatchEvent(new CustomEvent('studio:result', { detail: { blob: new Blob([png], { type: 'image/png' }), width: prepared.width, height: prepared.height } }));
     $('result').src = resultURL;

@@ -394,7 +394,10 @@ def test_profile_gallery_pagination(page, picture, live_server):
 def test_browser_only_mode_hides_community_features(page):
     page.route('**/api/config', lambda route: route.fulfill(content_type='application/json', body='{"multiuser":false,"user":null}'))
     page.reload()
-    expect(page.locator('#community-nav')).not_to_be_visible()
+    expect(page.locator('#community-nav')).to_be_visible()
+    expect(page.locator('.community-links')).not_to_be_visible()
+    expect(page.locator('.auth-controls')).not_to_be_visible()
+    expect(page.locator('#theme-toggle')).to_be_visible()
     expect(page.locator('#base-library')).not_to_be_visible()
     expect(page.locator('#base-donate')).not_to_be_visible()
     expect(page.locator('#input-screen')).to_be_visible()
@@ -404,10 +407,19 @@ def test_browser_only_mode_hides_community_features(page):
 
 
 @pytest.mark.skipif(not os.environ.get('UI_NEURAL'), reason='Use --neural to test real model and Pyodide downloads.')
-def test_real_neural_result_compare_download_and_share(page):
+def test_real_neural_result_compare_download_and_share(page, picture):
     sign_up(page)
     page.locator('#examples').click()
     expect(page.locator('#generate')).to_be_enabled(timeout=60000)
+    # Browsers can decode a file whose advertised MIME type differs from the
+    # format reported by Pillow. The worker receives normalized PNG pixels.
+    with Image.open(BytesIO(picture)) as source:
+        mismatched = BytesIO()
+        source.save(mismatched, 'BMP')
+    page.locator('#style-file').set_input_files({'name': 'style.jpg', 'mimeType': 'image/jpeg', 'buffer': mismatched.getvalue()})
+    expect(page.locator('#style-name')).to_have_text('style.jpg')
+    # ImageBitmap can reject a file after the browser's image preview decoded it.
+    page.evaluate("() => { window.createImageBitmap = () => Promise.reject(new DOMException('The source image could not be decoded.', 'InvalidStateError')); }")
     page.locator('#size').select_option('256')
     page.locator('#generate').click()
     page.wait_for_function("document.getElementById('status').classList.contains('error') || !document.getElementById('result-screen').hidden",timeout=180000)

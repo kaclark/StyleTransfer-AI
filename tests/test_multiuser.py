@@ -100,6 +100,14 @@ class MultiuserTests(unittest.TestCase):
         self.assertEqual(self.client.request('POST', '/api/auth/login', {'username': 'ALICE', 'password': 'correct horse battery'})[0], 200)
         self.assertEqual(self.client.request('POST', '/api/auth/register', {'username': 'Alice', 'password': 'correct horse battery'})[0], 409)
 
+    def test_app_code_does_not_reuse_stale_http_cache(self):
+        status, body, headers = self.client.request('GET', '/image_pipeline.py', headers={
+            'If-Modified-Since': 'Sat, 01 Jan 2100 00:00:00 GMT',
+        })
+        self.assertEqual(status, 200)
+        self.assertIn(b'def prepare_image', body)
+        self.assertEqual(headers['Cache-Control'], 'no-store')
+
     def test_opt_in_and_owner_controls_for_gallery(self):
         self.assertEqual(self.post()[0], 401)
         self.register()

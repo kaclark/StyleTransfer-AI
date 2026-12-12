@@ -17,18 +17,20 @@
 </head>
 <body>
   <main>
-    <nav id="community-nav" class="community-nav" aria-label="Community" data-multiuser hidden>
-      <div class="community-links"><a href="#studio">Create</a><a href="#gallery">Public gallery</a><a href="#library/style">Image library</a><a href="#feed">My feed</a><a id="my-profile-link" href="#profile" hidden>My profile</a></div>
-      <div class="account-controls"><span id="account-label"></span>
-      <button id="login-open" class="text-button" type="button">Log in / Sign up</button><button id="logout" class="text-button" type="button" hidden>Log out</button>
+    <nav id="community-nav" class="community-nav" aria-label="Site controls">
+      <div class="community-links" data-multiuser hidden><a href="#studio">Create</a><a href="#gallery">Public gallery</a><a href="#library/style">Image library</a><a href="#feed">My feed</a><a id="my-profile-link" href="#profile" hidden>My profile</a></div>
+      <div class="account-controls">
+        <div class="auth-controls" data-multiuser hidden><span id="account-label"></span>
+          <button id="login-open" class="text-button" type="button">Log in / Sign up</button><button id="logout" class="text-button" type="button" hidden>Log out</button>
+        </div>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
       </div>
     </nav>
-    <nav class="flow-nav" aria-label="Style transfer screens">
-      <button id="input-step" class="flow-step" type="button" aria-current="step">Images &amp; settings</button>
-      <button id="result-step" class="flow-step" type="button" disabled>Result</button>
-      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
-    </nav>
     <div class="workspace">
+      <nav class="flow-nav" aria-label="Style transfer screens">
+        <button id="input-step" class="flow-step" type="button" aria-current="step">Images &amp; settings</button>
+        <button id="result-step" class="flow-step" type="button" disabled>Result</button>
+      </nav>
       <section id="input-screen" class="inputs" aria-labelledby="input-heading">
         <div class="section-heading"><h2 id="input-heading" tabindex="-1">The ingredients</h2><button id="examples" class="text-button" type="button">Try an example</button></div>
         <div class="upload-grid">

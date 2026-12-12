@@ -1,6 +1,6 @@
-const VERSION = 'v1';
+const VERSION = 'v4';
 const SHELL_CACHE = `style-studio-shell-${VERSION}`;
-const RUNTIME_CACHE = `style-studio-runtime-${VERSION}`;
+const RUNTIME_CACHE = 'style-studio-runtime-v1';
 const SHELL = [
   './', 'index.html', 'styles.css', 'theme.js', 'app.js', 'community.js',
   'model-loader.js', 'tiled-render.js', 'python-worker.js', 'image_pipeline.py',
@@ -10,7 +10,9 @@ const SHELL = [
 const shellPaths = new Set(SHELL.map(path => new URL(path, self.registration.scope).pathname));
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL)));
+  event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(
+    SHELL.map(path => new Request(new URL(path, self.registration.scope), { cache: 'no-store' }))
+  )));
   self.skipWaiting();
 });
 
@@ -41,7 +43,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: 'no-store' });
         if (response.ok) {
           try {
             const cache = await caches.open(SHELL_CACHE);
@@ -61,7 +63,7 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && shellPaths.has(url.pathname)) {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: 'no-store' });
         if (response.ok) {
           try {
             const cache = await caches.open(SHELL_CACHE);
